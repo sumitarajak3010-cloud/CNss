@@ -1,0 +1,81 @@
+sudo apt update
+Refreshes Ubuntu's list of available packages so you install the latest versions.
+
+sudo apt install -y iputils-ping traceroute dnsutils net-tools iproute2
+Installs all the tools needed: ping, traceroute, nslookup and dig (from dnsutils), netstat, arp, ifconfig and route (from net-tools), and ip (from iproute2).
+
+1. ping: test connectivity
+ping -c 4 google.com
+Sends 4 ICMP echo packets to google.com and shows whether replies come back and the round-trip time of each. -c 4 limits it to 4 packets.
+
+ping -c 4 8.8.8.8
+Same test using an IP address directly (Google's DNS server). This checks internet connectivity without needing DNS.
+
+2. traceroute: trace the path
+traceroute google.com
+Shows every router (hop) packets pass through on the way to google.com, with the delay at each hop. * * * means that hop didn't reply.
+
+sudo traceroute -I google.com
+Same as above but uses ICMP packets instead of UDP. This often works better inside a VM.
+
+3. nslookup: basic DNS lookup
+nslookup google.com
+Asks the DNS server for google.com's IP address. It also shows which DNS server answered.
+
+nslookup example.com
+Same lookup for example.com.
+
+4. netstat: network connections and ports
+netstat
+Lists all active network connections and sockets. The output is long.
+
+netstat -tuln
+Shows only ports that are listening for connections. -t = TCP, -u = UDP, -l = listening only, -n = show numbers instead of names.
+
+5. arp: IP-to-MAC address table
+arp -a
+Shows the ARP table: which IP addresses your VM has mapped to which MAC (hardware) addresses.
+
+sudo arp -d 192.168.64.1; arp -a
+Deletes the gateway's ARP entry, then immediately shows the table so you can see it's gone or marked <incomplete>. There's no output on success.
+
+ping -c 1 192.168.64.1; arp -a
+Pings the gateway, which forces ARP to look up its MAC address again. The entry reappears in the table.
+
+6. rarp: reverse ARP
+rarp -a
+Would show the RARP table (MAC to IP). On modern Ubuntu it gives command not found, because RARP is obsolete and has been replaced by DHCP. Record this as your observation.
+
+7. ip: modern network tool
+ip addr show
+Shows all network interfaces with their IP addresses, MAC addresses and status (UP/DOWN).
+
+ip route show
+Shows the routing table: where packets are sent for each destination network.
+
+8. ifconfig: old interface tool
+ifconfig
+Shows all network interfaces with their IP, netmask, MAC address and packet counts. It's the older version of ip addr show.
+
+sudo ifconfig enp0s1 up
+Brings the enp0s1 interface up (enables it). There's no output because it's already up.
+
+9. dig: detailed DNS lookup
+dig google.com
+Performs a DNS lookup with more detail than nslookup. It shows the query, the ANSWER SECTION with the IP, the TTL (how long the result is cached), and the query time.
+
+dig example.com
+Same lookup for example.com.
+
+10. route: routing table
+route -n
+Shows the routing table in numeric form. The 0.0.0.0 destination line is the default gateway.
+
+sudo route add default gw 192.168.64.1
+Adds a default gateway route. There's no output on success. Run route -n again to see a new line with metric 0.
+
+route -n
+Verifies the new route was added.
+
+sudo route del default gw 192.168.64.1 metric 0
+Removes the route you just added, which restores the original table.

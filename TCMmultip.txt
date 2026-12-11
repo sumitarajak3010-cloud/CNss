@@ -1,0 +1,53 @@
+import java.io.*;
+import java.net.*;
+
+public class TCPServer {
+    public static void main(String[] args) throws Exception {
+        ServerSocket server = new ServerSocket(5000);
+        System.out.println("TCP Server waiting on port 5000...");
+        Socket client = server.accept();
+        System.out.println("Client connected: " + client.getInetAddress());
+
+        BufferedReader is = new BufferedReader(new InputStreamReader(client.getInputStream()));
+        DataOutputStream os = new DataOutputStream(client.getOutputStream());
+
+        String line;
+        while ((line = is.readLine()) != null) {       // null = client disconnected
+            System.out.println("Client: " + line);
+            if (line.equalsIgnoreCase("bye")) {
+                os.writeBytes("Goodbye!\n");
+                break;
+            }
+            os.writeBytes("Server received: " + line + "\n");
+        }
+
+        System.out.println("Connection closed.");
+        client.close();
+        server.close();
+    }
+}
+
+
+--
+
+import java.io.*;
+import java.net.*;
+
+public class TCPClient {
+    public static void main(String[] args) throws Exception {
+        Socket socket = new Socket("localhost", 5000);
+        BufferedReader user = new BufferedReader(new InputStreamReader(System.in));
+        BufferedReader is = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+        DataOutputStream os = new DataOutputStream(socket.getOutputStream());
+
+        System.out.println("Connected. Type messages (type 'bye' to quit).");
+        while (true) {
+            System.out.print("You: ");
+            String msg = user.readLine();
+            os.writeBytes(msg + "\n");
+            System.out.println("Server: " + is.readLine());
+            if (msg.equalsIgnoreCase("bye")) break;
+        }
+        socket.close();
+    }
+}

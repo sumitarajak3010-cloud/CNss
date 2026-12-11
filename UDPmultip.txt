@@ -1,0 +1,54 @@
+import java.net.*;
+
+public class UDPServer {
+    public static void main(String[] args) throws Exception {
+        DatagramSocket socket = new DatagramSocket(6000);
+        System.out.println("UDP Server waiting on port 6000...");
+
+        while (true) {
+            byte[] buf = new byte[1024];                       // fresh buffer each time
+            DatagramPacket packet = new DatagramPacket(buf, buf.length);
+            socket.receive(packet);
+            String msg = new String(packet.getData(), 0, packet.getLength());
+            System.out.println("Client: " + msg);
+
+            String replyText = msg.equalsIgnoreCase("bye") ? "Goodbye!" : "Server received: " + msg;
+            byte[] reply = replyText.getBytes();
+            socket.send(new DatagramPacket(reply, reply.length,
+                    packet.getAddress(), packet.getPort()));
+
+            if (msg.equalsIgnoreCase("bye")) break;
+        }
+        System.out.println("Server stopped.");
+        socket.close();
+    }
+}
+
+------
+
+import java.io.*;
+import java.net.*;
+
+public class UDPClient {
+    public static void main(String[] args) throws Exception {
+        DatagramSocket socket = new DatagramSocket();
+        InetAddress addr = InetAddress.getByName("localhost");
+        BufferedReader user = new BufferedReader(new InputStreamReader(System.in));
+
+        System.out.println("Type messages (type 'bye' to quit).");
+        while (true) {
+            System.out.print("You: ");
+            String msg = user.readLine();
+            byte[] data = msg.getBytes();
+            socket.send(new DatagramPacket(data, data.length, addr, 6000));
+
+            byte[] buf = new byte[1024];
+            DatagramPacket reply = new DatagramPacket(buf, buf.length);
+            socket.receive(reply);
+            System.out.println("Server: " + new String(reply.getData(), 0, reply.getLength()));
+
+            if (msg.equalsIgnoreCase("bye")) break;
+        }
+        socket.close();
+    }
+}

@@ -1,0 +1,108 @@
+Placeholders: <MY_IP> = your computer's IP, <GATEWAY_IP> = your router's IP, <NETWORK> = your network address (your IP with the last number changed to 0, e.g. x.x.x.0).
+
+Part A: Finding your network details
+ip a
+Shows all network interfaces and their IPs. Find your IP under wlp.../wlan0 (Wi-Fi) or enp.../eth0 (cable).
+
+ip route
+Shows the routing table. The default via line gives your router's (gateway) IP.
+
+Part B: Nmap
+sudo apt update
+Refreshes the list of available packages.
+
+sudo apt install nmap -y
+Installs Nmap.
+
+nmap --version
+Confirms Nmap is installed and shows its version.
+
+nmap -sn <NETWORK>/24
+Ping scan: finds which devices are up on the network, without scanning ports.
+
+nmap <MY_IP>
+Basic scan of the 1000 most common ports on your computer.
+
+nmap -p 1-1000 <GATEWAY_IP>
+Scans ports 1 to 1000 on the router.
+
+sudo nmap -p- <MY_IP>
+Scans all 65535 ports. Slower but thorough.
+
+nmap -sV <MY_IP>
+Service and version detection: identifies the software running on open ports.
+
+sudo nmap -O <MY_IP>
+OS detection: guesses the operating system of the host.
+
+sudo nmap -A <MY_IP>
+Aggressive scan: OS detection, version detection, default scripts and traceroute together.
+
+nmap -sn <NETWORK>/24 -oX scan_results.xml
+Saves scan output as XML, usable in Zenmap or other visualization tools.
+
+nmap -sV <MY_IP> -oN scan_results.txt
+cat scan_results.txt
+Saves output as normal text, then displays it.
+
+Starting services so Nmap has something to find
+sudo apt install openssh-server apache2 vsftpd -y
+Installs an SSH server, Apache web server and FTP server.
+
+sudo systemctl start ssh
+sudo systemctl start apache2
+sudo systemctl start vsftpd
+Starts SSH (port 22), Apache (port 80) and FTP (port 21).
+
+sudo ss -tulnp
+Lists ports your machine is listening on, to compare with Nmap's results.
+
+Now rerun nmap -sV <MY_IP> and sudo nmap -p- <MY_IP> to see the open ports.
+
+Part C: MRTG
+sudo apt install snmpd snmp mrtg -y
+Installs the SNMP agent, SNMP tools and MRTG. If asked whether /etc/mrtg.cfg should be readable only by root, choose Yes.
+
+sudo nano /etc/snmp/snmpd.conf
+Opens the SNMP config. Below the existing view systemonly included ... lines, add:
+
+view   systemonly  included   .1.3.6.1.2.1.2
+This lets SNMP share network interface traffic data, which MRTG needs. Save with Ctrl+O, Enter, Ctrl+X.
+
+sudo systemctl restart snmpd
+Restarts SNMP so the change takes effect.
+
+sudo systemctl enable snmpd
+Makes SNMP start automatically on boot.
+
+snmpwalk -v2c -c public localhost system
+Tests SNMP by reading basic system info (version 2c, community public).
+
+snmpwalk -v2c -c public localhost .1.3.6.1.2.1.2
+Checks that interface data is visible; should list your interfaces.
+
+sudo mkdir -p /var/www/html/mrtg
+Creates the folder for MRTG's graphs inside Apache's web directory.
+
+sudo cfgmaker --output=/etc/mrtg.cfg --global "WorkDir: /var/www/html/mrtg" --global "Options[_]: growright,bits" public@localhost
+Generates the MRTG config by querying your machine over SNMP. WorkDir sets where graphs are saved; growright,bits makes graphs grow left to right and show traffic in bits.
+
+sudo env LANG=C mrtg /etc/mrtg.cfg
+sudo env LANG=C mrtg /etc/mrtg.cfg
+sudo env LANG=C mrtg /etc/mrtg.cfg
+Runs MRTG to collect traffic data and draw graphs. Run it 3 times; warnings on the first runs are normal.
+
+sudo indexmaker --output=/var/www/html/mrtg/index.html /etc/mrtg.cfg
+Creates an index page linking all the graphs.
+
+sudo systemctl start apache2
+Starts the web server (if not already running).
+
+Open in a browser: http://localhost/mrtg/
+
+ping -c 50 google.com
+sudo env LANG=C mrtg /etc/mrtg.cfg
+Generates some traffic, then updates the graphs. Wait 10–15 minutes and refresh the page to see the lines build up.
+
+Only scan networks you're allowed to, such as your home network or your college lab network.
+
