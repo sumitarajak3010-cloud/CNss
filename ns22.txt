@@ -1,0 +1,294 @@
+You need to do this in a particular order. I'll show you exactly what to type, where to paste the TCL code, how to save it, and how to run the simulation.
+
+**Important:** Since you're using a MacBook M1, if you installed NS-2 inside your Ubuntu UTM virtual machine, perform all these steps inside the Ubuntu terminal, not your normal Mac terminal.
+
+We'll start with **Assignment 2 (12 nodes, TCP + FTP)** from your PDF.
+
+## **Step 1. Open Terminal**
+
+Open your Ubuntu VM and launch Terminal.
+
+First, check whether NS-2 is installed:
+
+```
+ns
+```
+
+- If you get a `%` prompt, NS-2 is installed.
+- Type `exit` to leave the NS-2 prompt.
+- If you get `command not found`, NS-2 isn't available in that terminal yet.
+
+Check NAM too:
+
+```
+nam
+```
+
+If NAM opens, close its window.
+
+## **Step 2. Create a folder for your experiment**
+
+Type:
+
+```
+mkdir NS2
+```
+
+Enter the folder:
+
+```
+cd NS2
+```
+
+Create a separate folder for Assignment 2:
+
+```
+mkdir Assignment2
+```
+
+Enter it:
+
+```
+cd Assignment2
+```
+
+## **Step 3. Create and open your TCL file**
+
+Type:
+
+```
+nano assgn2.tcl
+```
+
+This opens a text editor inside Terminal.
+
+You should now see an empty editing screen.
+
+## **Step 4. Write/paste the code**
+
+Now copy the complete Assignment 2 code from your PDF and paste it into this editor.
+
+**Do not type the TCL code directly at the normal Terminal prompt.** It must go inside `nano`.
+
+Here is the complete code to paste:
+
+```
+
+# Create simulator object
+set ns [new Simulator]
+
+# Open trace files
+set file1 [open out.tr w]
+$ns trace-all $file1
+
+set file2 [open out.nam w]
+$ns namtrace-all $file2
+
+# Define finish procedure
+proc finish {} {
+    global ns file1 file2
+    $ns flush-trace
+    close $file1
+    close $file2
+    exec nam out.nam &
+    exit 0
+}
+
+# Create twelve nodes
+set n0 [$ns node]
+set n1 [$ns node]
+set n2 [$ns node]
+set n3 [$ns node]
+set n4 [$ns node]
+set n5 [$ns node]
+set n6 [$ns node]
+set n7 [$ns node]
+set n8 [$ns node]
+set n9 [$ns node]
+set n10 [$ns node]
+set n11 [$ns node]
+
+# Label the nodes
+$ns at 1.0 "$n0 label \"FTP\""
+
+# Create links between nodes
+$ns duplex-link $n0 $n1 2Mb 10ms DropTail
+$ns duplex-link $n0 $n4 2Mb 10ms DropTail
+$ns duplex-link $n1 $n2 2Mb 10ms DropTail
+$ns duplex-link $n1 $n5 2Mb 10ms DropTail
+$ns duplex-link $n2 $n6 2Mb 10ms DropTail
+$ns duplex-link $n2 $n3 2Mb 10ms DropTail
+$ns duplex-link $n3 $n7 2Mb 10ms DropTail
+$ns duplex-link $n4 $n5 2Mb 10ms DropTail
+$ns duplex-link $n4 $n8 2Mb 10ms DropTail
+$ns duplex-link $n5 $n6 2Mb 10ms DropTail
+$ns duplex-link $n5 $n9 2Mb 10ms DropTail
+$ns duplex-link $n6 $n7 2Mb 10ms DropTail
+$ns duplex-link $n6 $n10 2Mb 10ms DropTail
+$ns duplex-link $n7 $n11 2Mb 10ms DropTail
+$ns duplex-link $n8 $n9 2Mb 10ms DropTail
+$ns duplex-link $n9 $n10 2Mb 10ms DropTail
+$ns duplex-link $n10 $n11 2Mb 10ms DropTail
+
+# Give node orientation
+$ns duplex-link-op $n0 $n1 orient right
+$ns duplex-link-op $n1 $n2 orient right
+$ns duplex-link-op $n2 $n3 orient right
+$ns duplex-link-op $n0 $n4 orient down
+$ns duplex-link-op $n1 $n5 orient down
+$ns duplex-link-op $n2 $n6 orient down
+$ns duplex-link-op $n3 $n7 orient down
+$ns duplex-link-op $n4 $n5 orient right
+$ns duplex-link-op $n5 $n6 orient right
+$ns duplex-link-op $n6 $n7 orient right
+$ns duplex-link-op $n4 $n8 orient down
+$ns duplex-link-op $n5 $n9 orient down
+$ns duplex-link-op $n6 $n10 orient down
+$ns duplex-link-op $n7 $n11 orient down
+$ns duplex-link-op $n8 $n9 orient right
+$ns duplex-link-op $n9 $n10 orient right
+$ns duplex-link-op $n10 $n11 orient right
+
+# Set queue size
+$ns queue-limit $n4 $n5 40
+
+# Setup TCP connection (n0 -> n11)
+set tcp [new Agent/TCP]
+$ns attach-agent $n0 $tcp
+
+set sink [new Agent/TCPSink]
+$ns attach-agent $n11 $sink
+
+$ns connect $tcp $sink
+
+$tcp set fid_ 1
+$tcp set window_ 8000
+$tcp set packetSize_ 552
+
+# Setup FTP application over TCP
+set ftp [new Application/FTP]
+$ftp attach-agent $tcp
+$ftp set type_ FTP
+
+# Schedule events
+$ns at 1.0 "$ftp start"
+$ns at 624.0 "$ftp stop"
+
+# Trace congestion window and RTT
+set file3 [open cwnd_rtt.tr w]
+$tcp attach $file3
+$tcp trace cwnd_
+$tcp trace rtt_
+
+# Call finish procedure
+$ns at 625.0 "finish"
+
+# Run simulation
+$ns run
+
+```
+
+## **Step 5. Save the file**
+
+After pasting the complete code:
+
+1. Press `Control + O` (write out).
+2. Press `Enter` to confirm the filename.
+3. Press `Control + X` to exit nano.
+
+You will return to the Terminal.
+
+## **Step 6. Run the simulation**
+
+Type:
+
+```
+ns assgn2.tcl
+```
+
+Press Enter.
+
+Expected result
+
+The NAM window should open and display your 12-node network topology.
+
+[The Art of Linux Persistence: Techniques for Operational Continuity - Studocu](https://images.openai.com/static-rsc-4/ChjkMqR0I5BSnDFOIF_wDNa2kCymxgiUraJCkNrL619WHOPRlL9mdCV4GZ1JBne0mutbizesn14DIMbkVuh5MX-FmftZYiO-1njYdIIWjf5AAJ_Tycxa6KrNXyvjO5sTxEDLDLWvvQP3qB8m5_nHSRUY24yyCV5zMWE4kPMdOkY?purpose=inline)
+
+[studocu.vn](https://www.studocu.vn/vn/document/truong-dai-hoc-kinh-te-ky-thuat-cong-nghiep/co-so-du-lieu/the-art-of-linux-persistence/84185171?utm_source=chatgpt.com)
+
+You can press the Play button in NAM to watch packet transmission.
+
+## **Step 7. Check the generated files**
+
+After the simulation, type:
+
+```
+ls
+```
+
+You should see:
+
+| File          | Purpose                            |
+| ------------- | ---------------------------------- |
+| `assgn2.tcl`  | Your TCL program                   |
+| `out.tr`      | Network event trace                |
+| `out.nam`     | Network animation data             |
+| `cwnd_rtt.tr` | TCP congestion window and RTT data |
+
+## **For Assignment 1**
+
+Follow the exact same process, but create a separate folder:
+
+```
+cd ..
+mkdir Assignment1
+cd Assignment1
+nano assgn1.tcl
+```
+
+Paste the Assignment 1 code from pages 4–7 of your PDF.
+
+Save using `Control + O`, Enter, `Control + X`.
+
+Run it using:
+
+```
+ns assgn1.tcl
+```
+
+NAM should open with the 10-node topology showing both FTP and CBR traffic.
+
+## **Your complete command sequence**
+
+**Assignment 2**
+
+```
+mkdir NS2
+cd NS2
+mkdir Assignment2
+cd Assignment2
+nano assgn2.tcl
+```
+
+Paste code, save and exit nano.
+
+```
+ns assgn2.tcl
+```
+
+**Assignment 1**
+
+```
+cd ..
+mkdir Assignment1
+cd Assignment1
+nano assgn1.tcl
+```
+
+Paste code, save and exit nano.
+
+```
+ns assgn1.tcl
+```
+
+**One thing:** First try Step 1 and tell me what happens when you type `ns` in your Ubuntu terminal. That will confirm whether your NS-2 installation is ready before you write the entire program.
